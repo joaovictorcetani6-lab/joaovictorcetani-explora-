@@ -1,0 +1,100 @@
+import React from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { X, User, Heart, Briefcase, MapPin, Bell, HelpCircle, Share2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { toast } from "sonner";
+import LolaButton from "../components/LolaButton";
+
+export default function Menu() {
+  const navigate = useNavigate();
+
+  const menuItems = [
+    { label: "Perfil", icon: User, page: "Perfil", color: "bg-purple-100 text-purple-600" },
+    { label: "Favoritos", icon: Heart, page: "Favoritos", color: "bg-red-100 text-red-600" },
+    { label: "Viagens", icon: Briefcase, page: "Viagens", color: "bg-blue-100 text-blue-600" },
+    { label: "GPS", icon: MapPin, page: "GPS", color: "bg-green-100 text-green-600" },
+    { label: "Notificações", icon: Bell, page: "Notificacoes", color: "bg-yellow-100 text-yellow-600" },
+    { label: "Central de ajuda", icon: HelpCircle, page: "Ajuda", color: "bg-gray-100 text-gray-600" },
+  ];
+
+  const handleShare = async () => {
+    const text = "Descubra destinos incríveis com o Explora+! 🌍✈️";
+    const url = window.location.origin;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Explora+", text, url });
+        toast.success("Obrigado por compartilhar!");
+      } catch (error) {
+        console.log("Compartilhamento cancelado");
+      }
+    } else {
+      navigator.clipboard.writeText(`${text}\n${url}`);
+      toast.success("Link copiado!");
+    }
+  };
+
+  return (
+    <div className="min-h-screen gradient-primary p-6 relative overflow-hidden">
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute top-20 right-10 w-72 h-72 bg-white rounded-full blur-3xl" />
+        <div className="absolute bottom-20 left-10 w-96 h-96 bg-white rounded-full blur-3xl" />
+      </div>
+
+      <div className="relative z-10 max-w-lg mx-auto">
+        <div className="flex items-center justify-between mb-8">
+          <h1 className="text-3xl font-bold text-white">Menu</h1>
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => navigate(-1)}
+            className="text-white hover:bg-white/20"
+          >
+            <X className="w-6 h-6" />
+          </Button>
+        </div>
+
+        <div className="space-y-3">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Card
+                key={item.label}
+                onClick={() => navigate(createPageUrl(item.page))}
+                className="p-4 flex items-center gap-4 hover:shadow-xl transition-all cursor-pointer active:scale-98 bg-white/95 backdrop-blur-sm border-0"
+              >
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${item.color}`}>
+                  <Icon className="w-6 h-6" />
+                </div>
+                <span className="font-semibold text-gray-900 text-lg">{item.label}</span>
+              </Card>
+            );
+          })}
+        </div>
+
+        <div className="mt-8 text-center">
+          <div className="inline-flex items-center gap-2 mb-6">
+            <div className="text-5xl">✈️</div>
+            <div className="text-5xl">🌟</div>
+          </div>
+          <h2 className="text-2xl font-bold text-white mb-2">Explora+</h2>
+          <p className="text-white/90 text-sm mb-6">
+            Planeje menos, aproveite mais
+          </p>
+        </div>
+
+        <Button
+          onClick={handleShare}
+          className="w-full h-14 bg-white text-[#4DB8A8] hover:bg-gray-50 font-semibold text-lg active:scale-98"
+        >
+          <Share2 className="w-5 h-5 mr-2" />
+          Compartilhar app
+        </Button>
+      </div>
+
+      <LolaButton />
+    </div>
+  );
+}

@@ -1,0 +1,280 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ArrowLeft, Heart, MapPin, DollarSign, Sparkles, Calendar } from "lucide-react";
+import { toast } from "sonner";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComp } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+export default function DestinoDetalhes() {
+  const navigate = useNavigate();
+  const [destino, setDestino] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [isFavorito, setIsFavorito] = useState(false);
+  const [user, setUser] = useState(null);
+  const [dateRange, setDateRange] = useState({ from: null, to: null });
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get("id");
+
+        if (!id) {
+          navigate(createPageUrl("Home"));
+          return;
+        }
+
+        const userData = await base44.auth.me();
+        setUser(userData);
+
+        const destinos = await base44.entities.Destino.list();
+        const destinoData = destinos.find((d) => d.id === id);
+        setDestino(destinoData);
+
+        const favoritos = await base44.entities.Favorito.filter({
+          created_by: userData.email,
+          destino_id: id,
+        });
+        setIsFavorito(favoritos.length > 0);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
+  }, []);
+
+  const handleFavorite = async () => {
+    try {
+      if (isFavorito) {
+        const favoritos = await base44.entities.Favorito.filter({
+          created_by: user.email,
+          destino_id: destino.id,
+        });
+        if (favoritos.length > 0) {
+          await base44.entities.Favorito.delete(favoritos[0].id);
+        }
+        setIsFavorito(false);
+        toast.success("Removido dos favoritos");
+      } else {
+        await base44.entities.Favorito.create({
+          destino_id: destino.id,
+          destino_nome: destino.nome,
+          destino_cidade: destino.cidade,
+          destino_estado: destino.estado,
+          destino_imagem: destino.imagem_url,
+          destino_rating: destino.rating,
+        });
+        setIsFavorito(true);
+        toast.success("Adicionado aos favoritos! ❤️");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro ao atualizar favoritos");
+    }
+  };
+
+  const handleCriarViagem = async () => {
+    if (!dateRange.from || !dateRange.to) {
+      toast.error("Selecione as datas da viagem");
+      return;
+    }
+
+    try {
+      await base44.entities.Viagem.create({
+        destino_id: destino.id,
+        destino_nome: destino.nome,
+        destino_imagem: destino.imagem_url,
+        data_inicio: format(dateRange.from, "yyyy-MM-dd"),
+        data_fim: format(dateRange.to, "yyyy-MM-dd"),
+        orcamento: 0,
+        status: "planejada",
+      });
+
+      toast.success("Viagem criada com sucesso! 🎉");
+      navigate(createPageUrl("Viagens"));
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro ao criar viagem");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#4DB8A8] border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (!destino) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-6">
+        <p className="text-gray-600">Destino não encontrado</p>
+        <Button onClick={() => navigate(createPageUrl("Home"))} className="mt-4">
+          Voltar
+        </Button>
+      </div>
+    );
+  }
+
+  const totalDias = dateRange.from && dateRange.to
+    ? Math.ceil((dateRange.to - dateRange.from) / (1000 * 60 * 60 * 24))
+    : 0;
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="relative h-96">
+        <img
+          src={destino.imagem_url}
+          alt={destino.nome}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={() => navigate(-1)}
+          className="absolute top-4 left-4 bg-white/90 hover:bg-white backdrop-blur-sm"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
+
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={handleFavorite}
+          className="absolute top-4 right-4 bg-white/90 hover:bg-white backdrop-blur-sm"
+        >
+          <Heart
+            className={`w-5 h-5 ${
+              isFavorito ? "fill-[#4DB8A8] text-[#4DB8A8]" : "text-gray-600"
+            }`}
+          />
+        </Button>
+
+        <div className="absolute bottom-6 left-6 right-6 text-white">
+          <h1 className="text-3xl font-bold mb-2">{destino.nome}</h1>
+          <div className="flex items-center text-lg mb-2">
+            <MapPin className="w-5 h-5 mr-2" />
+            <span>
+              {destino.cidade}, {destino.estado}
+            </span>
+          </div>
+          {destino.rating && (
+            <div className="flex items-center">
+              <span className="text-yellow-400 text-xl mr-1">★</span>
+              <span className="text-lg font-medium">{destino.rating.toFixed(1)}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="max-w-lg mx-auto px-6 py-6 space-y-6">
+        <Card className="p-6 shadow-card border-0">
+          <h2 className="text-xl font-bold mb-4 text-gray-900">Sobre o destino</h2>
+          <p className="text-gray-700 leading-relaxed">
+            {destino.descricao_completa || destino.descricao}
+          </p>
+
+          {destino.preco_medio_diaria && (
+            <div className="mt-6 p-4 bg-[#4DB8A8]/10 rounded-xl">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center text-[#4DB8A8]">
+                  <DollarSign className="w-5 h-5 mr-1" />
+                  <span className="font-semibold">Preço médio por dia</span>
+                </div>
+                <span className="text-2xl font-bold text-[#4DB8A8]">
+                  R$ {destino.preco_medio_diaria.toFixed(0)}
+                </span>
+              </div>
+            </div>
+          )}
+        </Card>
+
+        {destino.atracoes && destino.atracoes.length > 0 && (
+          <Card className="p-6 shadow-card border-0">
+            <h2 className="text-xl font-bold mb-4 text-gray-900 flex items-center">
+              <Sparkles className="w-5 h-5 mr-2 text-[#4DB8A8]" />
+              Principais atrações
+            </h2>
+            <ul className="space-y-2">
+              {destino.atracoes.map((atracao, index) => (
+                <li key={index} className="flex items-start">
+                  <span className="text-[#4DB8A8] mr-2">•</span>
+                  <span className="text-gray-700">{atracao}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
+        {destino.dicas && destino.dicas.length > 0 && (
+          <Card className="p-6 shadow-card border-0 bg-gradient-to-br from-yellow-50 to-orange-50">
+            <h2 className="text-xl font-bold mb-4 text-gray-900">💡 Dicas</h2>
+            <ul className="space-y-2">
+              {destino.dicas.map((dica, index) => (
+                <li key={index} className="flex items-start">
+                  <span className="text-orange-500 mr-2">→</span>
+                  <span className="text-gray-700">{dica}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
+        <Card className="p-6 shadow-card border-0">
+          <h2 className="text-xl font-bold mb-4 text-gray-900">Planejar viagem</h2>
+          
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full h-12 justify-start text-left font-normal mb-4"
+              >
+                <Calendar className="mr-2 h-5 w-5 text-gray-400" />
+                {dateRange.from ? (
+                  dateRange.to ? (
+                    <>
+                      {format(dateRange.from, "dd 'de' MMM", { locale: ptBR })} -{" "}
+                      {format(dateRange.to, "dd 'de' MMM", { locale: ptBR })} ({totalDias} dias)
+                    </>
+                  ) : (
+                    format(dateRange.from, "dd 'de' MMMM", { locale: ptBR })
+                  )
+                ) : (
+                  <span className="text-gray-500">Selecione as datas</span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <CalendarComp
+                mode="range"
+                selected={dateRange}
+                onSelect={setDateRange}
+                numberOfMonths={1}
+                locale={ptBR}
+                disabled={(date) => date < new Date()}
+              />
+            </PopoverContent>
+          </Popover>
+
+          <Button
+            onClick={handleCriarViagem}
+            className="w-full h-12 gradient-primary text-white font-semibold"
+          >
+            Criar viagem
+          </Button>
+        </Card>
+      </div>
+    </div>
+  );
+}

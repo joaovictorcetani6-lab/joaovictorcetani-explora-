@@ -1,0 +1,133 @@
+import React from "react";
+import ThemeProvider from "./components/ThemeProvider";
+
+export default function Layout({ children }) {
+  return (
+    <ThemeProvider>
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 transition-colors">
+        <style>{`
+          :root {
+            --primary: #4DB8A8;
+            --primary-dark: #3A9B8E;
+            --primary-light: #5DD5C3;
+            --accent: #F59E0B;
+            --background: #F5F9F8;
+          }
+
+          .dark {
+            --background: #1a1a1a;
+          }
+          
+          body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+          }
+
+          [data-font-size="large"] {
+            font-size: 110%;
+          }
+
+          [data-font-size="xlarge"] {
+            font-size: 125%;
+          }
+
+          [data-contrast="high"] {
+            filter: contrast(1.5);
+          }
+
+          .dark .gradient-primary {
+            background: linear-gradient(135deg, #3A9B8E 0%, #2A7B6E 100%);
+          }
+
+          .dark .bg-white {
+            background: #2d2d2d;
+            color: #e0e0e0;
+          }
+
+          .dark .text-gray-900 {
+            color: #e0e0e0;
+          }
+
+          .dark .text-gray-600 {
+            color: #a0a0a0;
+          }
+
+          .dark .text-gray-500 {
+            color: #888;
+          }
+
+          .dark .border-gray-200 {
+            border-color: #404040;
+          }
+
+          .dark .bg-gray-50 {
+            background: #1e1e1e;
+          }
+
+          .dark .bg-gray-100 {
+            background: #2a2a2a;
+          }
+
+          .gradient-primary {
+            background: linear-gradient(135deg, #4DB8A8 0%, #3A9B8E 100%);
+          }
+
+          .gradient-card {
+            background: linear-gradient(to bottom right, #ffffff, #f0fffe);
+          }
+
+          .dark .gradient-card {
+            background: linear-gradient(to bottom right, #2d2d2d, #252d2c);
+          }
+
+          .shadow-soft {
+            box-shadow: 0 2px 20px rgba(77, 184, 168, 0.1);
+          }
+
+          .shadow-card {
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+          }
+
+          .dark .shadow-card {
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+          }
+
+          @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+          }
+
+          .animate-float {
+            animation: float 3s ease-in-out infinite;
+          }
+
+          .text-gradient {
+            background: linear-gradient(135deg, #4DB8A8 0%, #3A9B8E 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+          }
+
+          /* Acessibilidade para leitores de tela */
+          .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+          }
+
+          /* Focus visível para navegação por teclado */
+          *:focus-visible {
+            outline: 3px solid #4DB8A8;
+            outline-offset: 2px;
+          }
+        `}</style>
+        {children}
+      </div>
+    </ThemeProvider>
+  );
+}

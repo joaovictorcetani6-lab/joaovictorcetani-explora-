@@ -1,0 +1,134 @@
+import React from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { ArrowLeft, HelpCircle, Search, Heart, Briefcase, MessageCircle, MapPin } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+
+export default function Ajuda() {
+  const navigate = useNavigate();
+
+  const faqItems = [
+    {
+      icon: Search,
+      question: "Como pesquisar destinos?",
+      answer: "Na página inicial, use os campos de busca para filtrar destinos por nome, orçamento ou datas. Você pode combinar vários filtros para encontrar o destino perfeito!",
+    },
+    {
+      icon: Heart,
+      question: "Como favoritar destinos?",
+      answer: "Clique no ícone de coração em qualquer card de destino para adicioná-lo aos seus favoritos. Você pode acessar todos os seus favoritos na aba 'Favoritos' do menu inferior.",
+    },
+    {
+      icon: Briefcase,
+      question: "Como criar uma viagem?",
+      answer: "Entre nos detalhes de um destino, selecione as datas desejadas e clique em 'Criar viagem'. Você pode gerenciar todas as suas viagens na aba 'Viagens'.",
+    },
+    {
+      icon: MessageCircle,
+      question: "Como funciona a IA Lola?",
+      answer: "A Lola é sua assistente pessoal de viagens! Clique no botão flutuante com a foto dela para abrir o chat. Ela pode ajudar a calcular custos, sugerir roteiros e recomendar destinos personalizados.",
+    },
+    {
+      icon: MapPin,
+      question: "Para que serve o GPS?",
+      answer: "O GPS mostra sua localização atual em um mapa interativo. Útil para saber onde você está e planejar rotas durante suas viagens.",
+    },
+  ];
+
+  const sections = [
+    {
+      title: "🏠 Tela Inicial",
+      content: "Use os filtros para buscar destinos por nome, orçamento diário e período de viagem. Role para baixo para explorar todos os destinos disponíveis.",
+    },
+    {
+      title: "❤️ Favoritos",
+      content: "Salve destinos que você gostou para consultar depois. Basta clicar no coração nos cards de destino.",
+    },
+    {
+      title: "✈️ Viagens",
+      content: "Gerencie suas viagens em três categorias: Planejadas (futuras), Ativas (em andamento) e Anteriores (concluídas). Você pode alterar o status e excluir viagens.",
+    },
+    {
+      title: "👩‍💻 IA Lola",
+      content: "Converse com a Lola para obter dicas personalizadas, calcular orçamentos e criar roteiros detalhados para suas viagens.",
+    },
+    {
+      title: "👤 Perfil",
+      content: "Personalize seu avatar, acesse configurações, convide amigos e avalie o aplicativo.",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="gradient-primary text-white pt-12 pb-8 px-6 rounded-b-3xl shadow-lg">
+        <div className="max-w-lg mx-auto">
+          <div className="flex items-center gap-4">
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => navigate(-1)}
+              className="text-white hover:bg-white/20"
+            >
+              <ArrowLeft className="w-6 h-6" />
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold">Central de Ajuda</h1>
+              <p className="text-sm text-white/90">Manual do aplicativo</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-lg mx-auto px-6 py-6 space-y-6">
+        <Card className="p-6 shadow-card border-0">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-12 h-12 bg-[#4DB8A8]/10 rounded-xl flex items-center justify-center">
+              <HelpCircle className="w-6 h-6 text-[#4DB8A8]" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900">Perguntas Frequentes</h2>
+          </div>
+
+          <Accordion type="single" collapsible className="space-y-2">
+            {faqItems.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <AccordionItem key={index} value={`item-${index}`} className="border rounded-lg px-4">
+                  <AccordionTrigger className="hover:no-underline">
+                    <div className="flex items-center gap-3">
+                      <Icon className="w-5 h-5 text-[#4DB8A8]" />
+                      <span className="font-medium text-left">{item.question}</span>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="text-gray-600 pb-4">
+                    {item.answer}
+                  </AccordionContent>
+                </AccordionItem>
+              );
+            })}
+          </Accordion>
+        </Card>
+
+        <Card className="p-6 shadow-card border-0">
+          <h2 className="text-xl font-bold text-gray-900 mb-4">Guia de Funcionalidades</h2>
+          <div className="space-y-4">
+            {sections.map((section, index) => (
+              <div key={index} className="pb-4 border-b last:border-0">
+                <h3 className="font-semibold text-gray-900 mb-2">{section.title}</h3>
+                <p className="text-sm text-gray-600">{section.content}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="p-6 shadow-card border-0 bg-gradient-to-br from-[#4DB8A8]/10 to-[#3A9B8E]/10">
+          <h3 className="font-semibold text-gray-900 mb-2">💡 Dica Pro</h3>
+          <p className="text-sm text-gray-700">
+            Use a IA Lola para planejar roteiros completos! Ela pode sugerir o que fazer em cada dia da viagem, 
+            calcular custos e até recomendar restaurantes e atrações.
+          </p>
+        </Card>
+      </div>
+    </div>
+  );
+}

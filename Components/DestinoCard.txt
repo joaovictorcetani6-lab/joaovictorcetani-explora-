@@ -1,0 +1,123 @@
+import React, { useState } from "react";
+import { Heart, MapPin, DollarSign } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { base44 } from "@/api/base44Client";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { toast } from "sonner";
+
+export default function DestinoCard({ destino, isFavorito = false, onFavoritoChange }) {
+  const navigate = useNavigate();
+  const [favorited, setFavorited] = useState(isFavorito);
+  const [loading, setLoading] = useState(false);
+
+  const handleFavorite = async (e) => {
+    e.stopPropagation();
+    setLoading(true);
+
+    try {
+      const user = await base44.auth.me();
+
+      if (favorited) {
+        const favoritos = await base44.entities.Favorito.filter({
+          created_by: user.email,
+          destino_id: destino.id,
+        });
+        if (favoritos.length > 0) {
+          await base44.entities.Favorito.delete(favoritos[0].id);
+        }
+        setFavorited(false);
+        toast.success("Removido dos favoritos");
+      } else {
+        await base44.entities.Favorito.create({
+          destino_id: destino.id,
+          destino_nome: destino.nome,
+          destino_cidade: destino.cidade,
+          destino_estado: destino.estado,
+          destino_imagem: destino.imagem_url,
+          destino_rating: destino.rating,
+        });
+        setFavorited(true);
+        toast.success("Adicionado aos favoritos! ❤️");
+      }
+
+      if (onFavoritoChange) onFavoritoChange();
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro ao atualizar favoritos");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleClick = () => {
+    navigate(createPageUrl("DestinoDetalhes") + `?id=${destino.id}`);
+  };
+
+  return (
+    <Card
+      onClick={handleClick}
+      className="overflow-hidden hover:shadow-xl transition-all duration-300 cursor-pointer active:scale-98 gradient-card border-0 shadow-card"
+    >
+      <div className="relative h-48 overflow-hidden">
+        <img
+          src={destino.imagem_url}
+          alt={destino.nome}
+          className="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+        
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={handleFavorite}
+          disabled={loading}
+          className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm hover:bg-white hover:scale-110 transition-all active:scale-95"
+        >
+          <Heart
+            className={`w-5 h-5 ${
+              favorited ? "fill-[#4DB8A8] text-[#4DB8A8]" : "text-gray-600"
+            }`}
+          />
+        </Button>
+
+        <div className="absolute bottom-3 left-3 right-3">
+          <h3 className="text-white font-bold text-lg mb-1">{destino.nome}</h3>
+          <div className="flex items-center text-white/90 text-sm">
+            <MapPin className="w-4 h-4 mr-1" />
+            <span>
+              {destino.cidade}, {destino.estado}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="p-4">
+        <p className="text-gray-600 text-sm line-clamp-2 mb-3">
+          {destino.descricao}
+        </p>
+
+        <div className="flex items-center justify-between">
+          {destino.preco_medio_diaria && (
+            <div className="flex items-center text-[#4DB8A8] font-semibold">
+              <DollarSign className="w-4 h-4" />
+              <span className="text-sm">
+                R$ {destino.preco_medio_diaria.toFixed(0)}/dia
+              </span>
+            </div>
+          )}
+
+          {destino.rating && (
+            <div className="flex items-center">
+              <span className="text-yellow-500 mr-1">★</span>
+              <span className="text-sm font-medium text-gray-700">
+                {destino.rating.toFixed(1)}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}

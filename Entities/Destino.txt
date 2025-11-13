@@ -1,0 +1,76 @@
+{
+  "name": "Destino",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "Nome do destino"
+    },
+    "cidade": {
+      "type": "string",
+      "description": "Cidade do destino"
+    },
+    "estado": {
+      "type": "string",
+      "description": "Estado/Pa\u00eds do destino"
+    },
+    "descricao": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o atraente do destino"
+    },
+    "descricao_completa": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o detalhada do destino"
+    },
+    "imagem_url": {
+      "type": "string",
+      "description": "URL da imagem do destino"
+    },
+    "preco_medio_diaria": {
+      "type": "number",
+      "description": "Pre\u00e7o m\u00e9dio da di\u00e1ria no destino"
+    },
+    "categoria": {
+      "type": "string",
+      "enum": [
+        "praia",
+        "montanha",
+        "cidade",
+        "natureza",
+        "aventura",
+        "cultura"
+      ],
+      "description": "Categoria do destino"
+    },
+    "rating": {
+      "type": "number",
+      "description": "Avalia\u00e7\u00e3o do destino (0-5)"
+    },
+    "total_favoritos": {
+      "type": "number",
+      "default": 0,
+      "description": "Total de usu\u00e1rios que favoritaram"
+    },
+    "atra\u00e7\u00f5es": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Lista de atra\u00e7\u00f5es do destino"
+    },
+    "dicas": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Dicas para o destino"
+    }
+  },
+  "required": [
+    "nome",
+    "cidade",
+    "estado",
+    "descricao",
+    "imagem_url"
+  ]
+}

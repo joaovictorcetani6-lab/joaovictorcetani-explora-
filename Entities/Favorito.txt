@@ -1,0 +1,34 @@
+{
+  "name": "Favorito",
+  "type": "object",
+  "properties": {
+    "destino_id": {
+      "type": "string",
+      "description": "ID do destino favoritado"
+    },
+    "destino_nome": {
+      "type": "string",
+      "description": "Nome do destino"
+    },
+    "destino_cidade": {
+      "type": "string",
+      "description": "Cidade do destino"
+    },
+    "destino_estado": {
+      "type": "string",
+      "description": "Estado do destino"
+    },
+    "destino_imagem": {
+      "type": "string",
+      "description": "URL da imagem do destino"
+    },
+    "destino_rating": {
+      "type": "number",
+      "description": "Rating do destino"
+    }
+  },
+  "required": [
+    "destino_id",
+    "destino_nome"
+  ]
+}

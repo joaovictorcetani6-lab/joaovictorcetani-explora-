@@ -1,0 +1,52 @@
+import React from "react";
+import { Link, useLocation } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Home, Heart, Briefcase, Bell, User } from "lucide-react";
+
+export default function BottomNav() {
+  const location = useLocation();
+
+  const navItems = [
+    { name: "Início", page: "Home", icon: Home },
+    { name: "Favoritos", page: "Favoritos", icon: Heart },
+    { name: "Viagens", page: "Viagens", icon: Briefcase },
+    { name: "Notificações", page: "Notificacoes", icon: Bell },
+    { name: "Perfil", page: "Perfil", icon: User },
+  ];
+
+  const isActive = (pageName) => {
+    const pageUrl = createPageUrl(pageName);
+    return location.pathname === pageUrl;
+  };
+
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 shadow-lg z-50">
+      <div className="flex justify-around items-center h-16 max-w-lg mx-auto px-2">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item.page);
+          
+          return (
+            <Link
+              key={item.page}
+              to={createPageUrl(item.page)}
+              className={`flex flex-col items-center justify-center flex-1 h-full transition-all active:scale-95 ${
+                active ? "text-[#4DB8A8]" : "text-gray-400"
+              }`}
+            >
+              <Icon
+                className={`w-6 h-6 mb-0.5 transition-all ${
+                  active ? "scale-110" : ""
+                }`}
+                strokeWidth={active ? 2.5 : 2}
+              />
+              <span className={`text-xs font-medium ${active ? "font-semibold" : ""}`}>
+                {item.name}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}

@@ -1,0 +1,156 @@
+import React, { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { base44 } from "@/api/base44Client";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { ArrowRight, Mail, Lock, User as UserIcon, Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
+
+export default function Welcome() {
+  const navigate = useNavigate();
+  const [mode, setMode] = useState("welcome");
+  const [showPassword, setShowPassword] = useState(false);
+
+  const checkAuth = async () => {
+    try {
+      const isAuth = await base44.auth.isAuthenticated();
+      if (isAuth) {
+        navigate(createPageUrl("Home"));
+      }
+    } catch (error) {
+      console.log("Usuário não autenticado");
+    }
+  };
+
+  useEffect(() => {
+    checkAuth();
+  }, []);
+
+  const handleAccessAccount = () => {
+    base44.auth.redirectToLogin(createPageUrl("Home"));
+  };
+
+  const handleCreateAccount = () => {
+    base44.auth.redirectToLogin(createPageUrl("Home"));
+  };
+
+  if (mode === "welcome") {
+    return (
+      <div className="min-h-screen gradient-primary flex flex-col items-center justify-center p-6 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute top-20 left-10 w-72 h-72 bg-white rounded-full blur-3xl animate-pulse" />
+          <div className="absolute bottom-20 right-10 w-96 h-96 bg-white rounded-full blur-3xl animate-pulse" />
+        </div>
+
+        <div className="relative z-10 text-center max-w-md w-full">
+          <div className="mb-8 animate-float">
+            <div className="inline-flex items-center gap-3 mb-4">
+              <div className="text-6xl">✈️</div>
+              <div className="text-6xl">🌟</div>
+              <div className="text-6xl">⭐</div>
+            </div>
+            <h1 className="text-6xl font-black text-white mb-3 tracking-tight drop-shadow-lg">
+              Explora+
+            </h1>
+            <p className="text-xl text-white/90 font-medium drop-shadow">
+              Invista em si, descobrindo novos horizontes
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            <Button
+              onClick={handleAccessAccount}
+              className="w-full h-14 text-lg font-semibold bg-white text-[#4DB8A8] hover:bg-gray-50 shadow-xl hover:shadow-2xl transition-all active:scale-95"
+            >
+              Acessar conta
+              <ArrowRight className="ml-2 w-5 h-5" />
+            </Button>
+
+            <Button
+              onClick={handleCreateAccount}
+              variant="outline"
+              className="w-full h-14 text-lg font-semibold bg-transparent text-white border-2 border-white hover:bg-white hover:text-[#4DB8A8] transition-all active:scale-95"
+            >
+              Criar nova conta
+            </Button>
+
+            <button
+              onClick={() => setMode("demo")}
+              className="w-full text-white/80 hover:text-white text-sm underline mt-4 transition-colors"
+            >
+              Ver demonstração
+            </button>
+          </div>
+
+          <div className="mt-12 text-white/80 text-sm">
+            <p className="mb-2">✨ Milhares de destinos incríveis te esperam</p>
+            <p className="text-xs">🤖 Planeje com ajuda da IA Lola</p>
+          </div>
+        </div>
+
+        <div className="absolute bottom-6 text-white/60 text-xs">
+          v1.0.0 • Desenvolvido com ❤️
+        </div>
+      </div>
+    );
+  }
+
+  if (mode === "demo") {
+    return (
+      <div className="min-h-screen gradient-primary flex flex-col items-center justify-center p-6">
+        <Card className="w-full max-w-md shadow-2xl">
+          <CardHeader>
+            <CardTitle className="text-center text-2xl text-[#4DB8A8]">
+              Modo Demonstração
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-center">
+            <div className="text-6xl mb-4">🎭</div>
+            <p className="text-gray-700">
+              Para acessar todas as funcionalidades do Explora+, você precisa criar uma conta.
+            </p>
+            <p className="text-sm text-gray-600">
+              É rápido, fácil e gratuito! Com sua conta você pode:
+            </p>
+            <ul className="text-left text-sm text-gray-600 space-y-2">
+              <li>✓ Salvar destinos favoritos</li>
+              <li>✓ Criar e gerenciar viagens</li>
+              <li>✓ Conversar com a IA Lola</li>
+              <li>✓ Receber notificações personalizadas</li>
+              <li>✓ Sincronizar em todos os dispositivos</li>
+            </ul>
+
+            <div className="space-y-3 pt-4">
+              <Button
+                onClick={handleCreateAccount}
+                className="w-full gradient-primary text-white font-semibold"
+              >
+                Criar minha conta agora
+              </Button>
+              
+              <Button
+                onClick={handleAccessAccount}
+                variant="outline"
+                className="w-full"
+              >
+                Já tenho uma conta
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Button
+          onClick={() => setMode("welcome")}
+          variant="ghost"
+          className="mt-4 text-white"
+        >
+          Voltar
+        </Button>
+      </div>
+    );
+  }
+
+  return null;
+}

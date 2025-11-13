@@ -1,0 +1,264 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Search, MapPin, DollarSign, Calendar as CalendarIcon, Menu as MenuIcon } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { toast } from "sonner";
+import DestinoCard from "../components/DestinoCard";
+import BottomNav from "../components/BottomNav";
+import LolaButton from "../components/LolaButton";
+
+export default function Home() {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [searchDestino, setSearchDestino] = useState("");
+  const [searchValor, setSearchValor] = useState("");
+  const [dateRange, setDateRange] = useState({ from: null, to: null });
+  const [favoritos, setFavoritos] = useState([]);
+
+  const { data: destinos, isLoading, refetch } = useQuery({
+    queryKey: ["destinos"],
+    queryFn: () => base44.entities.Destino.list("-rating"),
+    initialData: [],
+  });
+
+  useEffect(() => {
+    const loadUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setUser(userData);
+
+        const favs = await base44.entities.Favorito.filter({
+          created_by: userData.email,
+        });
+        setFavoritos(favs.map((f) => f.destino_id));
+
+        if (!userData.full_name || userData.full_name === userData.email) {
+          toast.info("Bem-vindo! Complete seu perfil para uma melhor experiência.", {
+            action: {
+              label: "Ir ao perfil",
+              onClick: () => navigate(createPageUrl("Configuracoes"))
+            }
+          });
+        }
+      } catch (error) {
+        console.error("Erro ao carregar usuário:", error);
+        navigate(createPageUrl("Welcome"));
+      }
+    };
+    loadUser();
+  }, []);
+
+  const filteredDestinos = destinos.filter((destino) => {
+    const matchNome = destino.nome?.toLowerCase().includes(searchDestino.toLowerCase());
+    const matchCidade = destino.cidade?.toLowerCase().includes(searchDestino.toLowerCase());
+    const matchEstado = destino.estado?.toLowerCase().includes(searchDestino.toLowerCase());
+    const matchSearch = !searchDestino || matchNome || matchCidade || matchEstado;
+
+    const matchValor = !searchValor || (destino.preco_medio_diaria && destino.preco_medio_diaria <= parseFloat(searchValor));
+
+    return matchSearch && matchValor;
+  });
+
+  const handleSearch = () => {
+    if (!searchDestino && !searchValor && !dateRange.from) {
+      toast.info("Use os filtros para buscar destinos específicos");
+      return;
+    }
+    
+    refetch();
+    
+    if (filteredDestinos.length === 0) {
+      toast.error("Nenhum destino encontrado. Tente outros filtros.");
+    } else {
+      toast.success(`${filteredDestinos.length} destino(s) encontrado(s)!`);
+    }
+  };
+
+  const totalDias = dateRange.from && dateRange.to
+    ? Math.ceil((dateRange.to - dateRange.from) / (1000 * 60 * 60 * 24))
+    : 0;
+
+  const calcularCustoTotal = () => {
+    if (!searchValor || totalDias === 0) return null;
+    return parseFloat(searchValor) * totalDias;
+  };
+
+  const custoTotal = calcularCustoTotal();
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pb-20">
+      <div className="gradient-primary text-white pt-12 pb-8 px-6 rounded-b-3xl shadow-lg">
+        <div className="max-w-lg mx-auto">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h1 className="text-2xl font-bold mb-1">Explora+</h1>
+              <p className="text-white/90 text-sm">
+                Seja Bem vindo, {user?.full_name?.split(" ")[0] || "Viajante"}! ✨
+              </p>
+            </div>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => navigate(createPageUrl("Menu"))}
+              className="text-white hover:bg-white/20 active:scale-95"
+              aria-label="Abrir menu"
+            >
+              <MenuIcon className="w-6 h-6" />
+            </Button>
+          </div>
+
+          <div className="space-y-3">
+            <div className="relative">
+              <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <Input
+                value={searchDestino}
+                onChange={(e) => setSearchDestino(e.target.value)}
+                placeholder="Destino desejado (cidade, estado ou nome)"
+                className="pl-10 h-12 bg-white dark:bg-gray-800 dark:text-white border-0"
+                aria-label="Buscar destino"
+              />
+            </div>
+
+            <div className="relative">
+              <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <Input
+                type="number"
+                value={searchValor}
+                onChange={(e) => setSearchValor(e.target.value)}
+                placeholder="Valor máximo a ser gasto por dia (R$)"
+                className="pl-10 h-12 bg-white dark:bg-gray-800 dark:text-white border-0"
+                aria-label="Valor a ser gasto por dia"
+              />
+            </div>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="w-full h-12 justify-start text-left font-normal bg-white dark:bg-gray-800 dark:text-white border-0"
+                  aria-label="Selecionar datas da viagem"
+                >
+                  <CalendarIcon className="mr-2 h-5 w-5 text-gray-400" />
+                  {dateRange.from ? (
+                    dateRange.to ? (
+                      <>
+                        {format(dateRange.from, "dd 'de' MMM", { locale: ptBR })} -{" "}
+                        {format(dateRange.to, "dd 'de' MMM", { locale: ptBR })} ({totalDias} {totalDias === 1 ? "dia" : "dias"})
+                      </>
+                    ) : (
+                      format(dateRange.from, "dd 'de' MMMM", { locale: ptBR })
+                    )
+                  ) : (
+                    <span className="text-gray-500">Total de diárias</span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="range"
+                  selected={dateRange}
+                  onSelect={setDateRange}
+                  numberOfMonths={1}
+                  locale={ptBR}
+                  disabled={(date) => date < new Date()}
+                />
+              </PopoverContent>
+            </Popover>
+
+            {custoTotal && (
+              <div className="bg-white/20 backdrop-blur-sm rounded-lg p-3 text-center">
+                <p className="text-sm text-white/80 mb-1">Custo estimado total:</p>
+                <p className="text-2xl font-bold text-white">
+                  R$ {custoTotal.toFixed(2)}
+                </p>
+                <p className="text-xs text-white/70 mt-1">
+                  {totalDias} {totalDias === 1 ? "dia" : "dias"} × R$ {parseFloat(searchValor).toFixed(2)}
+                </p>
+              </div>
+            )}
+
+            <Button
+              onClick={handleSearch}
+              className="w-full h-12 bg-white text-[#4DB8A8] hover:bg-gray-50 font-semibold active:scale-95"
+            >
+              <Search className="w-5 h-5 mr-2" />
+              Pesquisar destinos
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-lg mx-auto px-6 py-6">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
+              Que tal conhecer novos lugares?
+            </h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Viaje para onde seus olhos nunca imaginaram
+            </p>
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="grid gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-64 bg-gray-200 dark:bg-gray-700 rounded-xl animate-pulse" />
+            ))}
+          </div>
+        ) : filteredDestinos.length > 0 ? (
+          <div className="grid gap-4">
+            {filteredDestinos.map((destino) => (
+              <DestinoCard
+                key={destino.id}
+                destino={destino}
+                isFavorito={favoritos.includes(destino.id)}
+                onFavoritoChange={() => {
+                  const loadFavoritos = async () => {
+                    const favs = await base44.entities.Favorito.filter({
+                      created_by: user.email,
+                    });
+                    setFavoritos(favs.map((f) => f.destino_id));
+                  };
+                  loadFavoritos();
+                }}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-12">
+            <div className="text-6xl mb-4">🔍</div>
+            <p className="text-gray-600 dark:text-gray-400 font-semibold mb-2">
+              Nenhum destino encontrado
+            </p>
+            <p className="text-sm text-gray-500 dark:text-gray-500 mb-4">
+              Tente ajustar os filtros de busca
+            </p>
+            <Button
+              onClick={() => {
+                setSearchDestino("");
+                setSearchValor("");
+                setDateRange({ from: null, to: null });
+                refetch();
+              }}
+              variant="outline"
+            >
+              Limpar filtros
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <LolaButton />
+      <BottomNav />
+    </div>
+  );
+}

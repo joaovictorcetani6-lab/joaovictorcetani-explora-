@@ -1,0 +1,230 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { ArrowLeft, Moon, Sun, Type, ZoomIn, ZoomOut, Contrast, Volume2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { useTheme } from "../components/ThemeProvider";
+import BottomNav from "../components/BottomNav";
+
+export default function Acessibilidade() {
+  const navigate = useNavigate();
+  const { theme, fontSize, contrast, toggleTheme, increaseFontSize, decreaseFontSize, toggleContrast } = useTheme();
+  const [user, setUser] = useState(null);
+  const [leitorTela, setLeitorTela] = useState(false);
+
+  useEffect(() => {
+    const loadUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setUser(userData);
+        setLeitorTela(userData.preferencias?.leitor_tela || false);
+      } catch (error) {
+        navigate(-1);
+      }
+    };
+    loadUser();
+  }, []);
+
+  const handleLeitorTela = async (value) => {
+    setLeitorTela(value);
+    
+    try {
+      await base44.auth.updateMe({
+        preferencias: {
+          ...user.preferencias,
+          leitor_tela: value,
+        },
+      });
+      
+      if (value) {
+        document.body.setAttribute("aria-live", "polite");
+        toast.success("Suporte a leitor de tela ativado. O aplicativo agora está otimizado para navegação por voz.");
+      } else {
+        document.body.removeAttribute("aria-live");
+        toast.success("Suporte a leitor de tela desativado");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro ao atualizar preferências");
+      setLeitorTela(!value);
+    }
+  };
+
+  const handleTestVoz = () => {
+    if ('speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance("Bem-vindo ao Explora Plus. Seu assistente de viagens está pronto para ajudar.");
+      utterance.lang = 'pt-BR';
+      window.speechSynthesis.speak(utterance);
+      toast.success("Teste de voz executado");
+    } else {
+      toast.error("Seu navegador não suporta síntese de voz");
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pb-20 transition-colors">
+      <div className="gradient-primary text-white pt-12 pb-8 px-6 rounded-b-3xl shadow-lg">
+        <div className="max-w-lg mx-auto">
+          <div className="flex items-center gap-4">
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => navigate(-1)}
+              className="text-white hover:bg-white/20"
+              aria-label="Voltar"
+            >
+              <ArrowLeft className="w-6 h-6" />
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold">Acessibilidade</h1>
+              <p className="text-sm text-white/90">Personalize sua experiência</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-lg mx-auto px-6 py-6 space-y-6">
+        <Card className="p-6 shadow-card border-0 dark:bg-gray-800">
+          <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+            {theme === "dark" ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+            Tema do aplicativo
+          </h2>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium text-gray-900 dark:text-gray-100">
+                {theme === "dark" ? "Modo Escuro" : "Modo Claro"}
+              </p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                {theme === "dark" ? "Reduz o brilho da tela" : "Interface com mais luz"}
+              </p>
+            </div>
+            <Switch
+              checked={theme === "dark"}
+              onCheckedChange={toggleTheme}
+              aria-label="Alternar tema"
+            />
+          </div>
+        </Card>
+
+        <Card className="p-6 shadow-card border-0 dark:bg-gray-800">
+          <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+            <Type className="w-5 h-5" />
+            Tamanho do texto
+          </h2>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-gray-900 dark:text-gray-100">
+                Tamanho atual: <strong>{fontSize === "normal" ? "Normal" : fontSize === "large" ? "Grande" : "Extra Grande"}</strong>
+              </span>
+            </div>
+            <div className="flex gap-3">
+              <Button
+                onClick={decreaseFontSize}
+                disabled={fontSize === "normal"}
+                variant="outline"
+                className="flex-1"
+                aria-label="Diminuir tamanho do texto"
+              >
+                <ZoomOut className="w-4 h-4 mr-2" />
+                Diminuir
+              </Button>
+              <Button
+                onClick={increaseFontSize}
+                disabled={fontSize === "xlarge"}
+                variant="outline"
+                className="flex-1"
+                aria-label="Aumentar tamanho do texto"
+              >
+                <ZoomIn className="w-4 h-4 mr-2" />
+                Aumentar
+              </Button>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-6 shadow-card border-0 dark:bg-gray-800">
+          <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+            <Contrast className="w-5 h-5" />
+            Contraste
+          </h2>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium text-gray-900 dark:text-gray-100">
+                {contrast === "high" ? "Alto Contraste" : "Contraste Normal"}
+              </p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Melhora a legibilidade
+              </p>
+            </div>
+            <Switch
+              checked={contrast === "high"}
+              onCheckedChange={toggleContrast}
+              aria-label="Alternar contraste"
+            />
+          </div>
+        </Card>
+
+        <Card className="p-6 shadow-card border-0 dark:bg-gray-800">
+          <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+            <Volume2 className="w-5 h-5" />
+            Leitor de tela
+          </h2>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium text-gray-900 dark:text-gray-100">
+                  Suporte a leitores de tela
+                </p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Otimiza para NVDA, JAWS e VoiceOver
+                </p>
+              </div>
+              <Switch
+                checked={leitorTela}
+                onCheckedChange={handleLeitorTela}
+                aria-label="Ativar suporte a leitor de tela"
+              />
+            </div>
+            
+            {leitorTela && (
+              <Button
+                onClick={handleTestVoz}
+                variant="outline"
+                className="w-full"
+                aria-label="Testar síntese de voz"
+              >
+                <Volume2 className="w-4 h-4 mr-2" />
+                Testar voz do sistema
+              </Button>
+            )}
+          </div>
+        </Card>
+
+        <Card className="p-6 shadow-card border-0 bg-gradient-to-br from-[#4DB8A8]/10 to-[#3A9B8E]/10 dark:from-[#3A9B8E]/20 dark:to-[#2A7B6E]/20">
+          <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">
+            ✅ Recursos de acessibilidade ativos
+          </h3>
+          <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+            <li>• Navegação por teclado (Tab, Enter, Esc)</li>
+            <li>• Indicadores de foco visíveis</li>
+            <li>• Rótulos ARIA em todos os elementos</li>
+            <li>• Suporte a zoom do navegador</li>
+            <li>• Cores com contraste WCAG AA</li>
+            <li>• Textos alternativos em imagens</li>
+          </ul>
+        </Card>
+
+        <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
+          <p className="text-sm text-blue-900 dark:text-blue-200">
+            💡 <strong>Dica:</strong> Use as teclas Tab para navegar, Enter para selecionar e Esc para voltar.
+          </p>
+        </div>
+      </div>
+
+      <BottomNav />
+    </div>
+  );
+}

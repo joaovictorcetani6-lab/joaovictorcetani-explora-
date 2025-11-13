@@ -1,0 +1,282 @@
+import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { ArrowLeft, Mail, Phone, MessageCircle, Send, HelpCircle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import BottomNav from "../components/BottomNav";
+
+export default function Suporte() {
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState("faq");
+  const [nome, setNome] = useState("");
+  const [email, setEmail] = useState("");
+  const [assunto, setAssunto] = useState("");
+  const [mensagem, setMensagem] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleEnviarEmail = async (e) => {
+    e.preventDefault();
+    if (!nome || !email || !assunto || !mensagem) {
+      toast.error("Preencha todos os campos");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await base44.entities.Notificacao.create({
+        titulo: `Suporte: ${assunto}`,
+        mensagem: `${nome} (${email}) enviou: ${mensagem}`,
+        tipo: "sistema",
+      });
+
+      toast.success("Mensagem enviada! Responderemos em breve.");
+      setNome("");
+      setEmail("");
+      setAssunto("");
+      setMensagem("");
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro ao enviar mensagem");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const faqItems = [
+    {
+      question: "Como criar uma conta no Explora+?",
+      answer: "Na tela inicial, clique em 'Criar ou acessar outra conta'. Digite seu email e senha para criar sua conta. Você receberá um email de confirmação.",
+    },
+    {
+      question: "Como favoritar um destino?",
+      answer: "Clique no ícone de coração (❤️) em qualquer card de destino. Seus favoritos ficarão salvos na aba 'Favoritos' do menu inferior.",
+    },
+    {
+      question: "Como planejar uma viagem?",
+      answer: "Entre nos detalhes de um destino, selecione as datas no calendário e clique em 'Criar viagem'. Você poderá gerenciar suas viagens na aba 'Viagens'.",
+    },
+    {
+      question: "A IA Lola é gratuita?",
+      answer: "Sim! A Lola é totalmente gratuita e está disponível 24/7 para ajudar você a planejar viagens, calcular custos e criar roteiros personalizados.",
+    },
+    {
+      question: "Como alterar meu avatar?",
+      answer: "Vá em Perfil > Configurações da conta. Lá você pode escolher entre diversos avatars e emojis para personalizar seu perfil.",
+    },
+    {
+      question: "Posso usar o app offline?",
+      answer: "Algumas funcionalidades básicas funcionam offline, mas para acessar destinos, criar viagens e usar a IA Lola você precisa de conexão com a internet.",
+    },
+    {
+      question: "Como compartilhar o app?",
+      answer: "No menu principal, clique em 'Compartilhar app' ou vá em Perfil > Convidar amigos. Você pode compartilhar via WhatsApp, email ou redes sociais.",
+    },
+    {
+      question: "Minhas informações estão seguras?",
+      answer: "Sim! Usamos criptografia de ponta a ponta e seguimos as melhores práticas de segurança (LGPD). Seus dados nunca são compartilhados com terceiros.",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pb-20">
+      <div className="gradient-primary text-white pt-12 pb-8 px-6 rounded-b-3xl shadow-lg">
+        <div className="max-w-lg mx-auto">
+          <div className="flex items-center gap-4">
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => navigate(-1)}
+              className="text-white hover:bg-white/20"
+            >
+              <ArrowLeft className="w-6 h-6" />
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold">Suporte</h1>
+              <p className="text-sm text-white/90">Estamos aqui para ajudar</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-lg mx-auto px-6 py-6 space-y-6">
+        <div className="grid grid-cols-3 gap-3">
+          <Button
+            variant={activeTab === "faq" ? "default" : "outline"}
+            onClick={() => setActiveTab("faq")}
+            className={activeTab === "faq" ? "bg-[#4DB8A8]" : ""}
+          >
+            <HelpCircle className="w-4 h-4 mr-2" />
+            FAQ
+          </Button>
+          <Button
+            variant={activeTab === "contato" ? "default" : "outline"}
+            onClick={() => setActiveTab("contato")}
+            className={activeTab === "contato" ? "bg-[#4DB8A8]" : ""}
+          >
+            <Mail className="w-4 h-4 mr-2" />
+            Contato
+          </Button>
+          <Button
+            variant={activeTab === "chat" ? "default" : "outline"}
+            onClick={() => setActiveTab("chat")}
+            className={activeTab === "chat" ? "bg-[#4DB8A8]" : ""}
+          >
+            <MessageCircle className="w-4 h-4 mr-2" />
+            Chat
+          </Button>
+        </div>
+
+        {activeTab === "faq" && (
+          <Card className="p-6 shadow-card border-0 dark:bg-gray-800">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+              Perguntas Frequentes
+            </h2>
+            <Accordion type="single" collapsible className="space-y-2">
+              {faqItems.map((item, index) => (
+                <AccordionItem key={index} value={`item-${index}`} className="border rounded-lg px-4 dark:border-gray-700">
+                  <AccordionTrigger className="hover:no-underline">
+                    <span className="font-medium text-left dark:text-gray-100">{item.question}</span>
+                  </AccordionTrigger>
+                  <AccordionContent className="text-gray-600 dark:text-gray-400 pb-4">
+                    {item.answer}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </Card>
+        )}
+
+        {activeTab === "contato" && (
+          <div className="space-y-6">
+            <Card className="p-6 shadow-card border-0 dark:bg-gray-800">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+                Entre em contato
+              </h2>
+              <form onSubmit={handleEnviarEmail} className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                    Nome completo
+                  </label>
+                  <Input
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                    placeholder="Seu nome"
+                    className="dark:bg-gray-700 dark:text-gray-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                    Email
+                  </label>
+                  <Input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    className="dark:bg-gray-700 dark:text-gray-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                    Assunto
+                  </label>
+                  <Input
+                    value={assunto}
+                    onChange={(e) => setAssunto(e.target.value)}
+                    placeholder="Sobre o que você precisa de ajuda?"
+                    className="dark:bg-gray-700 dark:text-gray-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                    Mensagem
+                  </label>
+                  <Textarea
+                    value={mensagem}
+                    onChange={(e) => setMensagem(e.target.value)}
+                    placeholder="Descreva sua dúvida ou problema..."
+                    rows={5}
+                    className="dark:bg-gray-700 dark:text-gray-100"
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full gradient-primary text-white"
+                >
+                  {loading ? (
+                    "Enviando..."
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4 mr-2" />
+                      Enviar mensagem
+                    </>
+                  )}
+                </Button>
+              </form>
+            </Card>
+
+            <div className="grid grid-cols-2 gap-4">
+              <Card className="p-4 shadow-card border-0 dark:bg-gray-800">
+                <Mail className="w-8 h-8 text-[#4DB8A8] mb-2" />
+                <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-1">Email</h3>
+                <a href="mailto:suporte@exploramais.com.br" className="text-sm text-[#4DB8A8] hover:underline">
+                  suporte@exploramais.com.br
+                </a>
+              </Card>
+
+              <Card className="p-4 shadow-card border-0 dark:bg-gray-800">
+                <Phone className="w-8 h-8 text-[#4DB8A8] mb-2" />
+                <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-1">Telefone</h3>
+                <a href="tel:+5511999999999" className="text-sm text-[#4DB8A8] hover:underline">
+                  (11) 99999-9999
+                </a>
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "chat" && (
+          <Card className="p-6 shadow-card border-0 dark:bg-gray-800">
+            <div className="text-center py-8">
+              <MessageCircle className="w-16 h-16 text-[#4DB8A8] mx-auto mb-4" />
+              <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+                Chat com a IA Lola
+              </h2>
+              <p className="text-gray-600 dark:text-gray-400 mb-6">
+                Nossa assistente virtual está disponível 24/7 para te ajudar!
+              </p>
+              <Button
+                onClick={() => navigate("/chat-lola")}
+                className="gradient-primary text-white"
+              >
+                <MessageCircle className="w-4 h-4 mr-2" />
+                Iniciar conversa com Lola
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        <Card className="p-4 bg-gradient-to-br from-[#4DB8A8]/10 to-[#3A9B8E]/10 dark:from-[#3A9B8E]/20 dark:to-[#2A7B6E]/20 border-0">
+          <p className="text-sm text-gray-700 dark:text-gray-300">
+            ⏰ <strong>Horário de atendimento:</strong><br />
+            Segunda a sexta: 9h às 18h<br />
+            Sábado: 9h às 13h<br />
+            A IA Lola está disponível 24/7!
+          </p>
+        </Card>
+      </div>
+
+      <BottomNav />
+    </div>
+  );
+}

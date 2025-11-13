@@ -1,0 +1,67 @@
+{
+  "name": "Viagem",
+  "type": "object",
+  "properties": {
+    "destino_id": {
+      "type": "string",
+      "description": "ID do destino"
+    },
+    "destino_nome": {
+      "type": "string",
+      "description": "Nome do destino"
+    },
+    "destino_imagem": {
+      "type": "string",
+      "description": "URL da imagem do destino"
+    },
+    "data_inicio": {
+      "type": "string",
+      "format": "date",
+      "description": "Data de in\u00edcio da viagem"
+    },
+    "data_fim": {
+      "type": "string",
+      "format": "date",
+      "description": "Data de fim da viagem"
+    },
+    "orcamento": {
+      "type": "number",
+      "description": "Or\u00e7amento planejado"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "planejada",
+        "ativa",
+        "concluida"
+      ],
+      "default": "planejada",
+      "description": "Status da viagem"
+    },
+    "notas": {
+      "type": "string",
+      "description": "Notas sobre a viagem"
+    },
+    "roteiro": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "dia": {
+            "type": "number"
+          },
+          "atividades": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Roteiro da viagem"
+    }
+  },
+  "required": [
+    "destino_nome",
+    "data_inicio",
+    "data_fim",
+    "status"
+  ]
+}

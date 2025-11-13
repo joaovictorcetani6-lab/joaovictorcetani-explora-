@@ -1,0 +1,112 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Heart, Plane } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import DestinoCard from "../components/DestinoCard";
+import BottomNav from "../components/BottomNav";
+import LolaButton from "../components/LolaButton";
+
+export default function Favoritos() {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const loadUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setUser(userData);
+      } catch (error) {
+        navigate(createPageUrl("Welcome"));
+      }
+    };
+    loadUser();
+  }, []);
+
+  const { data: favoritos, isLoading, refetch } = useQuery({
+    queryKey: ["favoritos", user?.email],
+    queryFn: async () => {
+      if (!user) return [];
+      return base44.entities.Favorito.filter({
+        created_by: user.email,
+      }, "-created_date");
+    },
+    enabled: !!user,
+    initialData: [],
+  });
+
+  const { data: destinos } = useQuery({
+    queryKey: ["destinos"],
+    queryFn: () => base44.entities.Destino.list(),
+    initialData: [],
+  });
+
+  const destinosFavoritos = favoritos
+    .map((fav) => destinos.find((d) => d.id === fav.destino_id))
+    .filter(Boolean);
+
+  return (
+    <div className="min-h-screen bg-gray-50 pb-20">
+      <div className="gradient-primary text-white pt-12 pb-8 px-6 rounded-b-3xl shadow-lg">
+        <div className="max-w-lg mx-auto">
+          <div className="flex items-center gap-4 mb-2">
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => navigate(-1)}
+              className="text-white hover:bg-white/20"
+            >
+              <ArrowLeft className="w-6 h-6" />
+            </Button>
+            <h1 className="text-2xl font-bold">Favoritos</h1>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-lg mx-auto px-6 py-6">
+        {isLoading ? (
+          <div className="grid gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-64 bg-gray-200 rounded-xl animate-pulse" />
+            ))}
+          </div>
+        ) : destinosFavoritos.length > 0 ? (
+          <div className="grid gap-4">
+            {destinosFavoritos.map((destino) => (
+              <DestinoCard
+                key={destino.id}
+                destino={destino}
+                isFavorito={true}
+                onFavoritoChange={refetch}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="relative mb-6">
+              <Heart className="w-24 h-24 text-gray-300" strokeWidth={1.5} />
+              <Plane className="w-12 h-12 text-[#4DB8A8] absolute -bottom-2 -right-2" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+              Você não tem favoritos...
+            </h2>
+            <p className="text-gray-600 mb-6 max-w-sm">
+              Curtiu? Salve seus destinos preferidos e volte aqui quando quiser explorar de novo!
+            </p>
+            <Button
+              onClick={() => navigate(createPageUrl("Home"))}
+              className="gradient-primary text-white"
+            >
+              Explorar destinos
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <LolaButton />
+      <BottomNav />
+    </div>
+  );
+}
